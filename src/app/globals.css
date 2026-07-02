@@ -1,26 +1,628 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ============================================================================
+   DESIGN TOKENS — High-contrast dark theme
+   Deep slate canvas (#0a0f1f), crisp white headlines, bright readable body
+   text. Three category accents drive card border-glow + skill badge tinting:
+     · IoT (Emerald)        — #10b981
+     · Analytics & Dev (Electric Blue) — #3b82f6
+     · AI (Neon Purple)     — #a855f7
+============================================================================ */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-card: 0.875rem;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+/* ----------------------------------------------------------------------------
+   Raw design variables — dark theme is the global default.
+   Both the core UI components (var(--ink), var(--bg)…) and the portfolio
+   surface (var(--pf-*)) resolve to these tokens.
+---------------------------------------------------------------------------- */
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    /* Surfaces — deep slate */
+    --bg: #0a0f1f;
+    --bg-subtle: #0c1322;
+    --bg-recessed: #0e1628;
+    --bg-elevated: #131c34;
+    --bg-scrim: rgba(10, 15, 31, 0.82);
+
+    /* Ink — text */
+    --ink: #ffffff;
+    --ink-2: #f1f5f9;
+    --ink-3: #c7d2e0;
+    --ink-4: #93a1b6;
+    --ink-muted: #64748b;
+    --faint: #4a5568;
+
+    /* Rules / hairlines */
+    --rule: rgba(255, 255, 255, 0.08);
+    --rule-strong: rgba(255, 255, 255, 0.16);
+    --rule-accent: rgba(255, 255, 255, 0.26);
+
+    /* Category accents — IoT (emerald), Analytics & Dev (blue), AI (purple) */
+    --accent-iot: #10b981;
+    --accent-iot-soft: rgba(16, 185, 129, 0.14);
+    --accent-iot-border: rgba(16, 185, 129, 0.45);
+    --accent-iot-text: #34d399;
+
+    --accent-analytics: #3b82f6;
+    --accent-analytics-soft: rgba(59, 130, 246, 0.14);
+    --accent-analytics-border: rgba(59, 130, 246, 0.45);
+    --accent-analytics-text: #60a5fa;
+
+    --accent-ai: #a855f7;
+    --accent-ai-soft: rgba(168, 85, 247, 0.14);
+    --accent-ai-border: rgba(168, 85, 247, 0.45);
+    --accent-ai-text: #c084fc;
+
+    --accent-primary: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.12);
+
+    /* Category resolver — set on cards/badges via data-category.
+       Falls back to the primary accent so un-categorised surfaces still glow. */
+    --cat: var(--accent-primary);
+    --cat-soft: var(--accent-soft);
+    --cat-border: var(--accent-analytics-border);
+    --cat-text: var(--accent-analytics-text);
+
+    --shadow-card: 0 2px 8px -2px rgba(0, 0, 0, 0.4),
+      0 14px 40px -20px rgba(0, 0, 0, 0.6);
+    --shadow-glow: 0 0 0 1px color-mix(in srgb, var(--cat) 22%, transparent),
+      0 22px 50px -18px color-mix(in srgb, var(--cat) 45%, transparent),
+      0 10px 30px -14px rgba(0, 0, 0, 0.65);
+
+    /* Portfolio aliases — keep the pf-* surface in lockstep with the theme */
+    --pf-bg: var(--bg);
+    --pf-bg-recessed: var(--bg-recessed);
+    --pf-bg-elevated: var(--bg-elevated);
+    --pf-ink: var(--ink);
+    --pf-ink-2: var(--ink-2);
+    --pf-ink-3: var(--ink-3);
+    --pf-ink-muted: var(--ink-muted);
+    --pf-border: var(--rule);
+    --pf-border-strong: var(--rule-strong);
+    --pf-shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+
+    --background: var(--bg);
+    --foreground: var(--ink);
+  }
+
+  /* data-category maps a surface to its accent → drives --cat everywhere. */
+  [data-category="iot"] {
+    --cat: var(--accent-iot);
+    --cat-soft: var(--accent-iot-soft);
+    --cat-border: var(--accent-iot-border);
+    --cat-text: var(--accent-iot-text);
+  }
+  [data-category="analytics"] {
+    --cat: var(--accent-analytics);
+    --cat-soft: var(--accent-analytics-soft);
+    --cat-border: var(--accent-analytics-border);
+    --cat-text: var(--accent-analytics-text);
+  }
+  [data-category="ai"] {
+    --cat: var(--accent-ai);
+    --cat-soft: var(--accent-ai-soft);
+    --cat-border: var(--accent-ai-border);
+    --cat-text: var(--accent-ai-text);
+  }
+
+  /* Optional light counterpart for the portfolio theme toggle. */
+  [data-portfolio-theme="light"] {
+    --bg: #f5f7fb;
+    --bg-subtle: #ffffff;
+    --bg-recessed: #eaeef6;
+    --bg-elevated: #ffffff;
+    --bg-scrim: rgba(245, 247, 251, 0.82);
+
+    --ink: #0b1220;
+    --ink-2: #1e293b;
+    --ink-3: #475569;
+    --ink-4: #64748b;
+    --ink-muted: #94a3b8;
+    --faint: #94a3b8;
+
+    --rule: rgba(15, 23, 42, 0.1);
+    --rule-strong: rgba(15, 23, 42, 0.18);
+    --rule-accent: rgba(15, 23, 42, 0.28);
+
+    --shadow-card: 0 2px 8px -2px rgba(15, 23, 42, 0.08),
+      0 14px 40px -22px rgba(15, 23, 42, 0.16);
+    --pf-shadow-lg: 0 24px 60px -24px rgba(15, 23, 42, 0.2);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--bg);
+    /* Subtle category aurora on the deep slate — attractive, never noisy. */
+    background-image:
+      radial-gradient(55rem 55rem at 82% -12%, rgba(59, 130, 246, 0.1), transparent 60%),
+      radial-gradient(48rem 48rem at -8% 18%, rgba(168, 85, 247, 0.08), transparent 60%),
+      radial-gradient(42rem 42rem at 50% 118%, rgba(16, 185, 129, 0.08), transparent 60%);
+    background-attachment: fixed;
+    color: var(--ink-3);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv01", "cv05";
+    line-height: 1.6;
+  }
+
+  ::selection {
+    background: var(--accent-analytics);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-analytics);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  h1, h2, h3, h4 {
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    line-height: 1.04;
+    font-weight: 600;
+  }
+
+  a, button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Custom scrollbar for the dark surface. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    border: 2px solid var(--bg);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.22);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ============================================================================
+   Custom utilities — glass surface + category glows (support hover: variant)
+============================================================================ */
+@utility glass {
+  background-color: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+}
+
+@utility glow-primary {
+  box-shadow: 0 0 0 1px var(--accent-analytics-border),
+    0 8px 26px -6px rgba(59, 130, 246, 0.5);
+}
+@utility glow-iot {
+  box-shadow: 0 0 0 1px var(--accent-iot-border),
+    0 8px 26px -6px rgba(16, 185, 129, 0.5);
+}
+@utility glow-analytics {
+  box-shadow: 0 0 0 1px var(--accent-analytics-border),
+    0 8px 26px -6px rgba(59, 130, 246, 0.5);
+}
+@utility glow-ai {
+  box-shadow: 0 0 0 1px var(--accent-ai-border),
+    0 8px 26px -6px rgba(168, 85, 247, 0.5);
+}
+
+/* ----------------------------------------------------------------------------
+   Component classes
+---------------------------------------------------------------------------- */
+@layer components {
+  .container-prose {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  @media (min-width: 640px) {
+    .container-prose { padding-inline: 2rem; }
+  }
+  @media (min-width: 1024px) {
+    .container-prose { padding-inline: 2.5rem; }
+  }
+
+  .eyebrow {
+    font-size: 0.75rem;
+    line-height: 1;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 500;
+    color: var(--ink-4);
+  }
+
+  .h-display {
+    font-size: clamp(2.75rem, 9.5vw, 7.5rem);
+    line-height: 0.96;
+    letter-spacing: -0.045em;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .h-section {
+    font-size: clamp(1.9rem, 4.6vw, 3.25rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .h-card {
+    font-size: clamp(1.35rem, 2.4vw, 1.875rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .lead {
+    font-size: clamp(1.0625rem, 1.35vw, 1.375rem);
+    line-height: 1.6;
+    letter-spacing: -0.005em;
+    color: var(--ink-3);
+  }
+
+  /* Animated underline link */
+  .link-underline {
+    position: relative;
+    color: inherit;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size 0.4s var(--ease-out-soft);
+  }
+  .link-underline:hover {
+    background-size: 100% 1px;
+  }
+
+  .hairline {
+    height: 1px;
+    width: 100%;
+    background: var(--rule);
+  }
+
+  /* ----------------------------------------------------------------- Card */
+  .card-glow {
+    transition: transform 0.4s var(--ease-out-soft),
+      border-color 0.4s var(--ease-out-soft),
+      box-shadow 0.4s var(--ease-out-soft);
+    will-change: transform;
+  }
+  .card-glow:hover {
+    transform: translateY(-4px) scale(1.018);
+    border-color: color-mix(in srgb, var(--cat) 50%, transparent);
+    box-shadow: var(--shadow-glow);
+  }
+
+  /* Top accent bar — reveals on hover, tinted by the card's category. */
+  .card-accent-border {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    pointer-events: none;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--cat),
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-out-soft);
+  }
+  .group:hover > .card-accent-border,
+  .card-glow:hover .card-accent-border {
+    opacity: 1;
+  }
+
+  /* ----------------------------------------------------------------- Tag */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    height: 1.75rem;
+    padding-inline: 0.6875rem;
+    border-radius: 999px;
+    border: 1px solid var(--rule-strong);
+    background: var(--bg-elevated);
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--ink-3);
+    transition: border-color 0.3s var(--ease-out-soft),
+      color 0.3s var(--ease-out-soft),
+      background-color 0.3s var(--ease-out-soft);
+  }
+  .tag:hover {
+    border-color: var(--cat);
+    color: var(--ink);
+  }
+
+  /* --------------------------------------------------------------- Buttons */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.875rem;
+    padding-inline: 1.4rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    transition: background-color 0.3s var(--ease-out-soft),
+      transform 0.3s var(--ease-out-soft),
+      box-shadow 0.3s var(--ease-out-soft);
+  }
+  .btn-primary:hover {
+    background: #fff;
+    box-shadow: 0 12px 30px -10px rgba(255, 255, 255, 0.35);
+  }
+  .btn-primary:active {
+    transform: translateY(1px);
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.875rem;
+    padding-inline: 1.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--rule-strong);
+    background: transparent;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition: border-color 0.3s var(--ease-out-soft),
+      background-color 0.3s var(--ease-out-soft),
+      transform 0.3s var(--ease-out-soft);
+  }
+  .btn-ghost:hover {
+    border-color: var(--cat);
+    background: var(--cat-soft);
+  }
+  .btn-ghost:active {
+    transform: translateY(1px);
+  }
+
+  .btn-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ink);
+    transition: gap 0.3s var(--ease-out-soft);
+  }
+  .btn-text:hover {
+    gap: 0.65rem;
+  }
+  .btn-text .btn-text-arrow {
+    transition: transform 0.3s var(--ease-out-soft);
+  }
+  .btn-text:hover .btn-text-arrow {
+    transform: translateX(2px);
+  }
+
+  /* =======================================================================
+     Portfolio surface — .pf-* classes
+     ==================================================================== */
+  .pf-section {
+    padding-block: clamp(4.5rem, 9vw, 7.5rem);
+  }
+  .pf-shell {
+    width: 100%;
+    max-width: 60rem;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  .pf-shell-wide {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  @media (min-width: 640px) {
+    .pf-shell,
+    .pf-shell-wide { padding-inline: 2rem; }
+  }
+  @media (min-width: 1024px) {
+    .pf-shell { padding-inline: 2.5rem; }
+    .pf-shell-wide { padding-inline: 2.5rem; }
+  }
+
+  .pf-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+
+  .pf-rule {
+    height: 1px;
+    width: 100%;
+    background: var(--rule);
+  }
+
+  /* Portfolio card — dark elevated surface with category-aware hover glow. */
+  .pf-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--bg-elevated);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    transition: transform 0.4s var(--ease-out-soft),
+      border-color 0.4s var(--ease-out-soft),
+      box-shadow 0.4s var(--ease-out-soft);
+    will-change: transform;
+  }
+  .pf-card:hover {
+    transform: translateY(-4px) scale(1.018);
+    border-color: color-mix(in srgb, var(--cat) 50%, transparent);
+    box-shadow: var(--shadow-glow);
+  }
+  /* Hover accent bar tinted by category. */
+  .pf-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--cat) 55%, transparent);
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-out-soft);
+  }
+  .pf-card:hover::after {
+    opacity: 1;
+  }
+
+  .pf-link {
+    color: var(--ink-3);
+    transition: color 0.3s var(--ease-out-soft);
+  }
+  .pf-link:hover {
+    color: var(--ink);
+  }
+
+  /* --------------------------------------------------------------- Badges */
+  .pf-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 1.75rem;
+    padding-inline: 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--rule-strong);
+    background: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    font-size: 0.8125rem;
+    line-height: 1;
+    font-weight: 500;
+    color: var(--ink-3);
+    letter-spacing: -0.005em;
+    transition: transform 0.25s var(--ease-out-soft),
+      border-color 0.25s var(--ease-out-soft),
+      color 0.25s var(--ease-out-soft),
+      box-shadow 0.25s var(--ease-out-soft);
+    will-change: transform;
+  }
+  .pf-badge:hover {
+    transform: translateY(-1px) scale(1.06);
+  }
+
+  .pf-badge--iot {
+    color: var(--accent-iot-text);
+    border-color: var(--accent-iot-border);
+    background: var(--accent-iot-soft);
+  }
+  .pf-badge--iot:hover {
+    box-shadow: 0 0 0 1px var(--accent-iot-border),
+      0 6px 18px -4px rgba(16, 185, 129, 0.45);
+  }
+
+  .pf-badge--analytics {
+    color: var(--accent-analytics-text);
+    border-color: var(--accent-analytics-border);
+    background: var(--accent-analytics-soft);
+  }
+  .pf-badge--analytics:hover {
+    box-shadow: 0 0 0 1px var(--accent-analytics-border),
+      0 6px 18px -4px rgba(59, 130, 246, 0.45);
+  }
+
+  .pf-badge--ai {
+    color: var(--accent-ai-text);
+    border-color: var(--accent-ai-border);
+    background: var(--accent-ai-soft);
+  }
+  .pf-badge--ai:hover {
+    box-shadow: 0 0 0 1px var(--accent-ai-border),
+      0 6px 18px -4px rgba(168, 85, 247, 0.45);
+  }
+
+  /* --------------------------------------------------------- Animations */
+  .animate-fade-in {
+    animation: pf-fade-in 0.4s var(--ease-out-soft) both;
+  }
+  @keyframes pf-fade-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Motion preferences
+---------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Print — used by the /resume page to produce a clean PDF.
+---------------------------------------------------------------------------- */
+@media print {
+  @page {
+    margin: 1.6cm 1.8cm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    background-image: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .surface-card,
+  .pf-card {
+    border-color: #ccc !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+  .avoid-break {
+    break-inside: avoid;
+  }
 }
